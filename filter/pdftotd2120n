@@ -1,0 +1,122 @@
+#!/opt/brother-td2120n/venv/bin/python3
+"""CUPS filter: PDF (application/vnd.cups-pdf) -> Brother TD-2120N raster instructions.
+
+Each PDF page is rendered at 203 dpi with pdftoppm, the printable area of the
+label is cut out and converted with brother_ql (branch td-2120n), which adds the
+TD specific commands (ESC i U media information, explicit compression mode).
+
+CUPS calling convention: pdftotd2120n job user title copies options [file]
+Output goes to stdout (then to the backend, e.g. socket://printer:9100).
+Messages on stderr: "INFO: ...", "ERROR: ..." (shown in the CUPS job log).
+"""
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+
+MODEL = "TD-2120N"
+LABEL = "51x26"
+DPI = 203
+PDFTOPPM = "/usr/bin/pdftoppm"
+
+
+def log(level, msg):
+    sys.stderr.write("{}: {}\n".format(level, msg))
+    sys.stderr.flush()
+
+
+def ppd_defaults():
+    """Default option values from the queue's PPD (CUPS sets $PPD)."""
+    defaults = {}
+    path = os.environ.get("PPD")
+    if path and os.path.exists(path):
+        with open(path, encoding="latin-1") as f:
+            for line in f:
+                if line.startswith("*Default"):
+                    key, _, value = line[len("*Default"):].partition(":")
+                    defaults[key.strip()] = value.strip()
+    return defaults
+
+
+def job_options(argv_options):
+    opts = ppd_defaults()
+    for item in shlex.split(argv_options or ""):
+        key, _, value = item.partition("=")
+        opts[key] = value if value else "True"
+    return opts
+
+
+def render_pages(pdf_path, tmpdir):
+    """Render every page to an 8-bit grey PNG at 203 dpi, return the paths in order."""
+    prefix = os.path.join(tmpdir, "page")
+    subprocess.run([PDFTOPPM, "-r", str(DPI), "-gray", "-png", pdf_path, prefix], check=True)
+    pages = sorted(f for f in os.listdir(tmpdir) if f.startswith("page") and f.endswith(".png"))
+    return [os.path.join(tmpdir, f) for f in pages]
+
+
+def printable_area(path, label):
+    """Fit the rendered page to the whole label and cut out the printable area."""
+    from PIL import Image
+    im = Image.open(path).convert("L")
+    (tw, th), (pw, ph) = label.dots_total, label.dots_printable
+    if im.height > im.width:               # page sent in portrait: turn it back
+        im = im.rotate(90, expand=True)
+    if abs(im.width - tw) > 2 or abs(im.height - th) > 2:
+        log("WARNING", "page {}x{} points au lieu de {}x{} : mise à l'échelle".format(im.width, im.height, tw, th))
+        im.thumbnail((tw, th), Image.LANCZOS)
+        canvas = Image.new("L", (tw, th), 255)
+        canvas.paste(im, ((tw - im.width) // 2, (th - im.height) // 2))
+        im = canvas
+    elif im.size != (tw, th):
+        # Rounding (25.6 mm = 204.6 dots): pad / crop, never resample (it blurs).
+        canvas = Image.new("L", (tw, th), 255)
+        canvas.paste(im, (0, 0))
+        im = canvas
+    ox, oy = (tw - pw) // 2, (th - ph) // 2
+    return im.crop((ox, oy, ox + pw, oy + ph))
+
+
+def main():
+    if len(sys.argv) not in (6, 7):
+        sys.stderr.write("Usage: pdftotd2120n job user title copies options [file]\n")
+        return 1
+
+    from brother_ql.raster import BrotherQLRaster
+    from brother_ql.conversion import convert
+    from brother_ql.labels import LabelsManager
+
+    opts = job_options(sys.argv[5])
+    threshold = float(opts.get("BrThreshold", "70"))
+    dither = opts.get("BrDither", "False").lower() in ("true", "yes", "on", "1")
+    label = LabelsManager().get_label_by_identifier(LABEL)
+
+    with tempfile.TemporaryDirectory(prefix="td2120n-") as tmpdir:
+        if len(sys.argv) == 7:
+            pdf_path = sys.argv[6]
+        else:
+            pdf_path = os.path.join(tmpdir, "job.pdf")
+            with open(pdf_path, "wb") as f:
+                f.write(sys.stdin.buffer.read())
+        pages = render_pages(pdf_path, tmpdir)
+        if not pages:
+            log("ERROR", "aucune page à imprimer")
+            return 1
+        images = [printable_area(p, label) for p in pages]
+
+    qlr = BrotherQLRaster(MODEL)
+    qlr.exception_on_warning = False
+    data = convert(qlr, images, LABEL, threshold=threshold, dither=dither, compress=True, cut=False, rotate="0")
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+    log("INFO", "{} étiquette(s) {} envoyée(s) (seuil {:.0f} %{})".format(
+        len(images), LABEL, threshold, ", tramage" if dither else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:  # report to the CUPS job log instead of a bare traceback
+        log("ERROR", "pdftotd2120n : {}".format(e))
+        raise

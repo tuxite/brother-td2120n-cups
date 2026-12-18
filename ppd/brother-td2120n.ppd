@@ -1,0 +1,80 @@
+*PPD-Adobe: "4.3"
+*%
+*% Brother TD-2120N (203 dpi) driven through brother_ql.
+*% Filter: pdftotd2120n (renders the PDF page at 203 dpi and sends raster
+*% instructions with ESC i U media information, see brother_ql branch td-2120n).
+*%
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "TD2120N.PPD"
+*Manufacturer: "Brother"
+*Product: "(TD-2120N)"
+*ModelName: "Brother TD-2120N brother-ql"
+*ShortNickName: "Brother TD-2120N brother_ql"
+*NickName: "Brother TD-2120N, brother_ql"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+*cupsVersion: 2.4
+*cupsManualCopies: True
+*cupsFilter2: "application/vnd.cups-pdf application/vnd.brother-td 0 pdftotd2120n"
+
+*% ---------------------------------------------------------------------
+*% Media. 51x26 mm die-cut labels (Brother RD 51mm x 26mm, ID 422):
+*% 50.8 x 25.6 mm, printable 47.8 x 19.6 mm (1.5 mm sides, 3.0 mm ends).
+*% Units: points (1/72 inch). The label is wider (across the print head)
+*% than long (feed direction).
+*% ---------------------------------------------------------------------
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: 51x26mm
+*PageSize 51x26mm/51 x 26 mm (RD 2.0" x 1.0"): "<</PageSize[144.00 72.57]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: 51x26mm
+*PageRegion 51x26mm/51 x 26 mm (RD 2.0" x 1.0"): "<</PageSize[144.00 72.57]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: 51x26mm
+*ImageableArea 51x26mm/51 x 26 mm (RD 2.0" x 1.0"): "4.25 8.50 139.75 64.07"
+*DefaultPaperDimension: 51x26mm
+*PaperDimension 51x26mm/51 x 26 mm (RD 2.0" x 1.0"): "144.00 72.57"
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 20 AnySetup *Resolution
+*DefaultResolution: 203dpi
+*Resolution 203dpi/203 dpi: "<</HWResolution[203 203]>>setpagedevice"
+*CloseUI: *Resolution
+
+*% ---------------------------------------------------------------------
+*% Black and white conversion (same meaning as brother_ql print -t / --dither)
+*% ---------------------------------------------------------------------
+*OpenUI *BrThreshold/Seuil noir et blanc: PickOne
+*OrderDependency: 30 AnySetup *BrThreshold
+*DefaultBrThreshold: 70
+*BrThreshold 50/50 %: ""
+*BrThreshold 60/60 %: ""
+*BrThreshold 70/70 % (standard): ""
+*BrThreshold 80/80 %: ""
+*BrThreshold 90/90 %: ""
+*CloseUI: *BrThreshold
+
+*OpenUI *BrDither/Tramage (photos): Boolean
+*OrderDependency: 30 AnySetup *BrDither
+*DefaultBrDither: False
+*BrDither False/Non: ""
+*BrDither True/Oui: ""
+*CloseUI: *BrDither
+
+*% Fonts (none resident; the filter only receives PDF)
+*DefaultFont: Courier
+*% End of brother-td2120n.ppd
