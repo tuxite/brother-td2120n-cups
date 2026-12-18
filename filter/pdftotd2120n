@@ -63,7 +63,7 @@ def printable_area(path, label):
     if im.height > im.width:               # page sent in portrait: turn it back
         im = im.rotate(90, expand=True)
     if abs(im.width - tw) > 2 or abs(im.height - th) > 2:
-        log("WARNING", "page {}x{} points au lieu de {}x{} : mise à l'échelle".format(im.width, im.height, tw, th))
+        log("WARNING", "page is {}x{} dots instead of {}x{}: scaled to fit".format(im.width, im.height, tw, th))
         im.thumbnail((tw, th), Image.LANCZOS)
         canvas = Image.new("L", (tw, th), 255)
         canvas.paste(im, ((tw - im.width) // 2, (th - im.height) // 2))
@@ -100,7 +100,7 @@ def main():
                 f.write(sys.stdin.buffer.read())
         pages = render_pages(pdf_path, tmpdir)
         if not pages:
-            log("ERROR", "aucune page à imprimer")
+            log("ERROR", "no page to print")
             return 1
         images = [printable_area(p, label) for p in pages]
 
@@ -109,8 +109,8 @@ def main():
     data = convert(qlr, images, LABEL, threshold=threshold, dither=dither, compress=True, cut=False, rotate="0")
     sys.stdout.buffer.write(data)
     sys.stdout.buffer.flush()
-    log("INFO", "{} étiquette(s) {} envoyée(s) (seuil {:.0f} %{})".format(
-        len(images), LABEL, threshold, ", tramage" if dither else ""))
+    log("INFO", "{} label(s) {} sent (threshold {:.0f} %{})".format(
+        len(images), LABEL, threshold, ", dithered" if dither else ""))
     return 0
 
 

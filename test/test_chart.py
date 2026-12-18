@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Vector calibration chart as a PDF at the exact 51x26 label size (CUPS test).
 
-Same chart as etiquettes/mire_51x26.png, but drawn as vectors on a
-50.8 x 25.6 mm page, as an application (LibreOffice, gLabels...) would send it.
+Drawn as vectors on a 50.8 x 25.6 mm page, as an application (LibreOffice, gLabels...) would send it.
 The frame follows the printable area: 1.5 mm from the sides, 3.0 mm from the ends.
 
-Usage: python3 mire_pdf.py [output.pdf]     (needs pycairo: python3-cairo)
-Print: lp -d TD-2120N mire_51x26.pdf
+Usage: python3 test_chart.py [output.pdf]     (needs pycairo: python3-cairo)
+Print: lp -d TD-2120N test_chart_51x26.pdf
 """
 import sys
 import cairo
@@ -16,7 +15,7 @@ DOT = 72 / 203            # one printer dot in points
 W, H = 144.0, 72.57       # page: 50.8 x 25.6 mm
 MX, MY = 1.5 * PT, 3.0 * PT
 
-out = sys.argv[1] if len(sys.argv) > 1 else "mire_51x26.pdf"
+out = sys.argv[1] if len(sys.argv) > 1 else "test_chart_51x26.pdf"
 surface = cairo.PDFSurface(out, W, H)
 c = cairo.Context(surface)
 c.set_source_rgb(0, 0, 0)
@@ -62,12 +61,12 @@ def centred(text, y, size, bold=False):
     e = c.text_extents(text)
     c.move_to(cx - e.width / 2 - e.x_bearing, y); c.show_text(text)
 
-centred("HAUT", cy - 22 * DOT, 14 * DOT, bold=True)
-centred("PDF vectoriel 51x26 via CUPS", cy + 34 * DOT, 9 * DOT)
+centred("TOP", cy - 22 * DOT, 14 * DOT, bold=True)
+centred("Vector PDF 51x26 via CUPS", cy + 34 * DOT, 9 * DOT)
 
 c.select_font_face("DejaVu Sans"); c.set_font_size(9 * DOT)
-for txt, x, y, right in (("HG", x0 + 14 * DOT, y0 + 34 * DOT, False), ("HD", x1 - 14 * DOT, y0 + 34 * DOT, True),
-                         ("BG", x0 + 14 * DOT, y1 - 14 * DOT, False), ("BD", x1 - 14 * DOT, y1 - 14 * DOT, True)):
+for txt, x, y, right in (("TL", x0 + 14 * DOT, y0 + 34 * DOT, False), ("TR", x1 - 14 * DOT, y0 + 34 * DOT, True),
+                         ("BL", x0 + 14 * DOT, y1 - 14 * DOT, False), ("BR", x1 - 14 * DOT, y1 - 14 * DOT, True)):
     w = c.text_extents(txt).x_advance
     c.move_to(x - w if right else x, y); c.show_text(txt)
 

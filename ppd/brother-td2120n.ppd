@@ -58,7 +58,7 @@
 *% ---------------------------------------------------------------------
 *% Black and white conversion (same meaning as brother_ql print -t / --dither)
 *% ---------------------------------------------------------------------
-*OpenUI *BrThreshold/Seuil noir et blanc: PickOne
+*OpenUI *BrThreshold/Black and White Threshold: PickOne
 *OrderDependency: 30 AnySetup *BrThreshold
 *DefaultBrThreshold: 70
 *BrThreshold 50/50 %: ""
@@ -68,11 +68,11 @@
 *BrThreshold 90/90 %: ""
 *CloseUI: *BrThreshold
 
-*OpenUI *BrDither/Tramage (photos): Boolean
+*OpenUI *BrDither/Dithering (photos): Boolean
 *OrderDependency: 30 AnySetup *BrDither
 *DefaultBrDither: False
-*BrDither False/Non: ""
-*BrDither True/Oui: ""
+*BrDither False/Off: ""
+*BrDither True/On: ""
 *CloseUI: *BrDither
 
 *% Fonts (none resident; the filter only receives PDF)

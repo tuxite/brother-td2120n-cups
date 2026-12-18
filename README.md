@@ -16,10 +16,10 @@ Le pilote s'appuie sur [brother_ql](https://github.com/tuxite/brother_ql/tree/td
 application ──PDF──▶ CUPS ──▶ pdftotd2120n ──raster Brother──▶ socket://imprimante:9100
 ```
 
-- `ppd/brother-td2120n.ppd` : un seul format, 51 × 26 mm, qui s'affiche dans les applications ; zone imprimable de 47,8 × 19,6 mm (marges de 1,5 mm sur les côtés et de 3 mm aux extrémités) ; deux options, *Seuil noir et blanc* et *Tramage*.
+- `ppd/brother-td2120n.ppd` : un seul format, 51 × 26 mm, qui s'affiche dans les applications ; zone imprimable de 47,8 × 19,6 mm (marges de 1,5 mm sur les côtés et de 3 mm aux extrémités) ; deux options, *Black and White Threshold* et *Dithering*.
 - `filter/pdftotd2120n` : rend chaque page à 203 dpi avec `pdftoppm`, découpe la zone imprimable, puis la convertit en instructions raster avec brother_ql.
 - `find-printer.py` : trouve l'imprimante par mDNS (Bonjour) et donne une URI avec son nom `.local`, qui reste valable même si le DHCP lui donne une autre adresse.
-- `test/mire_51x26.pdf` : mire de calage vectorielle, à la taille exacte de l'étiquette (`test/mire_pdf.py` la régénère).
+- `test/test_chart_51x26.pdf` : mire de calage vectorielle, à la taille exacte de l'étiquette (`test/test_chart.py` la régénère).
 
 ## Installation
 
@@ -57,7 +57,7 @@ sudo ./install.sh --uninstall                                    # tout retirer
 Test :
 
 ```bash
-lp -d TD-2120N test/mire_51x26.pdf
+lp -d TD-2120N test/test_chart_51x26.pdf
 ```
 
 Le cadre doit tomber à 1,5 mm des bords latéraux et à 3 mm des extrémités.
