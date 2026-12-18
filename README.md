@@ -1,85 +1,87 @@
-# Pilote CUPS pour la Brother TD-2120N
+# CUPS driver for the Brother TD-2120N
 
-Imprimer des étiquettes **51 × 26 mm** (Brother RD, ID 422) sur une Brother TD-2120N
-depuis n'importe quelle application Linux (LibreOffice, gLabels, Inkscape, navigateur…),
-sans le pilote propriétaire Brother.
+Print **51 × 26 mm** labels (Brother RD, ID 422) on a Brother TD-2120N from any
+Linux application (LibreOffice, gLabels, Inkscape, a web browser…), without
+Brother's proprietary driver.
 
-Le pilote s'appuie sur [brother_ql](https://github.com/tuxite/brother_ql/tree/td-2120n)
-(branche `td-2120n`), qui ajoute à brother_ql ce dont la série TD a besoin :
-- l'information de support `ESC i U` ;
-- le mode de compression envoyé à chaque fois (sinon l'imprimante garde celui de P-touch Editor) ;
-- les marges propres à la tête 203 dpi.
+The driver uses [brother_ql](https://github.com/tuxite/brother_ql/tree/td-2120n)
+(branch `td-2120n`), which adds what the TD series needs to brother_ql:
+- the `ESC i U` media information;
+- the compression mode, sent every time (otherwise the printer keeps the one P-touch Editor last set);
+- the margins of the 203 dpi print head.
 
-## Fonctionnement
+## How it works
 
 ```
-application ──PDF──▶ CUPS ──▶ pdftotd2120n ──raster Brother──▶ socket://imprimante:9100
+application ──PDF──▶ CUPS ──▶ pdftotd2120n ──Brother raster──▶ socket://printer:9100
 ```
 
-- `ppd/brother-td2120n.ppd` : un seul format, 51 × 26 mm, qui s'affiche dans les applications ; zone imprimable de 47,8 × 19,6 mm (marges de 1,5 mm sur les côtés et de 3 mm aux extrémités) ; deux options, *Black and White Threshold* et *Dithering*.
-- `filter/pdftotd2120n` : rend chaque page à 203 dpi avec `pdftoppm`, découpe la zone imprimable, puis la convertit en instructions raster avec brother_ql.
-- `find-printer.py` : trouve l'imprimante par mDNS (Bonjour) et donne une URI avec son nom `.local`, qui reste valable même si le DHCP lui donne une autre adresse.
-- `test/test_chart_51x26.pdf` : mire de calage vectorielle, à la taille exacte de l'étiquette (`test/test_chart.py` la régénère).
+- `ppd/brother-td2120n.ppd`: a single paper size, 51 × 26 mm, offered to applications. The printable area is 47.8 × 19.6 mm (1.5 mm margins on the sides, 3 mm at the ends). Two options: *Black and White Threshold* and *Dithering*.
+- `filter/pdftotd2120n`: renders each page at 203 dpi with `pdftoppm`, cuts out the printable area and converts it into raster instructions with brother_ql.
+- `find-printer.py`: finds the printer with mDNS (Bonjour) and gives a URI with its `.local` host name, which keeps working when DHCP gives the printer a new address.
+- `test/test_chart_51x26.pdf`: a vector calibration chart at the exact label size (`test/test_chart.py` regenerates it).
 
 ## Installation
 
-Prérequis (Debian/Ubuntu) :
+Requirements (Debian/Ubuntu):
 
 ```bash
 sudo apt install cups python3-venv poppler-utils git avahi-daemon libnss-mdns
 ```
 
-Puis, l'imprimante allumée et sur le réseau :
+Then, with the printer switched on and on the network:
 
 ```bash
 sudo ./install.sh
 ```
 
-Le script :
-- installe brother_ql (branche `td-2120n`) dans un environnement Python à part, `/opt/brother-td2120n/venv` ;
-- installe le filtre dans `/usr/lib/cups/filter` et le PPD dans `/usr/share/ppd/brother-td2120n/` ;
-- crée la file `TD-2120N`, non partagée, vers l'imprimante trouvée par mDNS.
+The script:
+- installs brother_ql (branch `td-2120n`) in a separate Python environment, `/opt/brother-td2120n/venv`;
+- installs the filter in `/usr/lib/cups/filter` and the PPD in `/usr/share/ppd/brother-td2120n/`;
+- creates the `TD-2120N` queue, not shared, for the printer found with mDNS.
 
-Variantes :
+Variants:
 
 ```bash
-sudo ./install.sh socket://BRNxxxxxxxxxxxx.local:9100 TD-2120N   # URI et nom de file explicites
+sudo ./install.sh socket://BRNxxxxxxxxxxxx.local:9100 TD-2120N   # explicit URI and queue name
 ```
 
 ```bash
-sudo BROTHER_QL=/chemin/vers/brother_ql ./install.sh             # brother_ql depuis une copie locale
+sudo BROTHER_QL=/path/to/brother_ql ./install.sh                 # brother_ql from a local checkout
 ```
 
 ```bash
-sudo ./install.sh --uninstall                                    # tout retirer
+sudo ./install.sh --uninstall                                    # remove everything
 ```
 
-Test :
+The printer's host name is `BRN` followed by its MAC address (see the network configuration report or the web interface).
+
+Test:
 
 ```bash
 lp -d TD-2120N test/test_chart_51x26.pdf
 ```
 
-Le cadre doit tomber à 1,5 mm des bords latéraux et à 3 mm des extrémités.
+The frame should fall 1.5 mm from the sides and 3 mm from the ends of the label.
 
-## Utilisation
+## Usage
 
-- **LibreOffice Writer :** choisir l'imprimante `TD-2120N`. Le format de la page fait partie du document : dans *Format ▸ Page*, régler 50,8 × 25,6 mm en paysage, avec des marges de 1,5 mm à gauche et à droite et de 3 mm en haut et en bas. Une page = une étiquette.
-- **Autres applications :** choisir le format « 51 x 26 mm ». Une page en portrait est tournée automatiquement. Une page d'une autre taille est réduite et centrée, et un avertissement apparaît dans le journal CUPS.
-- **En ligne de commande :** `lp -d TD-2120N -o BrThreshold=60 -o BrDither=True fichier.pdf`.
+- **LibreOffice Writer:** choose the `TD-2120N` printer. The page size belongs to the document: in *Format ▸ Page Style*, set 50.8 × 25.6 mm, landscape, with 1.5 mm left and right margins and 3 mm top and bottom margins. One page = one label.
+- **Other applications:** choose the "51 x 26 mm" paper size. A portrait page is rotated automatically. A page of another size is scaled down and centred, with a warning in the CUPS job log.
+- **Command line:** `lp -d TD-2120N -o BrThreshold=60 -o BrDither=True file.pdf`.
 
-## Conseils pour la TD-2120N
+## TD-2120N tips
 
-- **Désactiver IPP et AirPrint** dans l'interface web de l'imprimante (*Réseau ▸ Protocole*), en gardant *Raw Port* et *mDNS*. Sinon, les applications proposent aussi une destination « Brother_TD_2120N » en IPP Everywhere, qui ne connaît que les formats Letter et A4.
-- Si `cups-browsed` crée tout de même une file automatique, ajouter `BrowseFilter NOT usb_MDL TD-2120N` à `/etc/cups/cups-browsed.conf`.
-- **Mot de passe de l'interface web :** il est imprimé sur l'étiquette sous l'imprimante, cachée par le bloc batterie s'il est monté.
-- **Pare-feu applicatif (OpenSnitch…) :** autoriser le backend CUPS `socket` à joindre le port 9100, sinon le travail reste bloqué avec le message « imprimante injoignable ».
+- **Disable IPP and AirPrint** in the printer's web interface (*Network ▸ Protocol*), keeping *Raw Port* and *mDNS*. Otherwise applications also offer a "Brother_TD_2120N" IPP Everywhere destination, which only knows Letter and A4.
+- If `cups-browsed` still creates a queue automatically, add `BrowseFilter NOT usb_MDL TD-2120N` to `/etc/cups/cups-browsed.conf`.
+- **Web interface password:** it is printed on the sticker under the printer, hidden by the battery pack when one is fitted.
+- **Application firewall (OpenSnitch…):** allow the CUPS `socket` backend to reach port 9100, otherwise jobs stay stuck with "The printer is unreachable at this time".
 
-## Limites
+## Limitations
 
-- Un seul format pour l'instant (51 × 26 mm), le seul testé. Pour ajouter un autre format, il faut ajouter l'étiquette à brother_ql (avec ses 127 octets d'information de support), puis une entrée `PageSize` au PPD.
-- Testé sur la TD-2120N seulement (firmware 1.14). La TD-2130N utilise le même protocole, mais n'a pas été essayée.
+- Only one label size for now (51 × 26 mm), the only one tested. To add another, add the label to brother_ql (with its 127 bytes of media information), then a `PageSize` entry to the PPD.
+- Tested on the TD-2120N only (firmware 1.14). The TD-2130N uses the same protocol but has not been tried.
 
-## Licence
+## License
 
-GPL-3.0, comme brother_ql.
+GPL-3.0, like brother_ql.
